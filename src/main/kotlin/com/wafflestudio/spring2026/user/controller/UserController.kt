@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.DeleteMapping
 
 @RestController
 @RequestMapping("/users")
@@ -24,6 +25,16 @@ class UserController(
     private val userService: UserService,
     private val enrollmentService: EnrollmentService,
 ) {
+
+    @DeleteMapping("/me")
+    fun withdraw(
+        @AuthenticationPrincipal principal: User,
+    ): ResponseEntity<Void> {
+        userService.withdraw(principal)
+
+        return ResponseEntity.noContent().build()
+    }
+
     @GetMapping("/me")
     fun getCurrentUser(
         @AuthenticationPrincipal principal: User
