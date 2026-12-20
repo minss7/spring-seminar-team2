@@ -58,8 +58,9 @@ class JwtAuthenticationFilter(
             }
 
             val user = userRepository.findById(userId).orElse(null)
-            if (user == null) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
+
+            if (user == null || user.status == "WITHDRAWN") {
+                reject(response)
                 return
             }
 

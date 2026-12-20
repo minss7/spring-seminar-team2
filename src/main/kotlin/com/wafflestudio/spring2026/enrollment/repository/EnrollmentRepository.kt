@@ -11,4 +11,5 @@ interface EnrollmentRepository : CrudRepository<Enrollment, Long>, PagingAndSort
     fun findAllByUserId(userId: Long, pageable: Pageable): List<Enrollment>
     fun findAllBySeminarId(seminarId: Long, pageable: Pageable): List<Enrollment>
     fun countByUserId(userId: Long): Long
+    fun findAllByUserId(userId: Long): List<Enrollment>
 }

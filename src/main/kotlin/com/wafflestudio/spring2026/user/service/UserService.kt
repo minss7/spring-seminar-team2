@@ -16,13 +16,66 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import com.wafflestudio.spring2026.enrollment.repository.EnrollmentRepository
+import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.server.ResponseStatusException
 
 @Service
 class UserService(
     private val userRepository: UserRepository,
     private val seminarRepository: SeminarRepository,
     private val passwordEncoder: PasswordEncoder,
+    private val enrollmentRepository: EnrollmentRepository,
 ) {
+
+    @Transactional
+    fun withdraw(principal: User) {
+        val userId = requireNotNull(principal.id)
+
+        val user = userRepository.findById(userId)
+            .orElseThrow { UserNotFoundException() }
+
+        // 와장은 탈퇴할 수 없다.
+        if (user.role == "ADMIN") {
+            throw ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "와장은 탈퇴할 수 없습니다.",
+            )
+        }
+
+        // 운영진과 루키가 탈퇴할 수 있다.
+        if (user.role !in setOf("STAFF", "ROOKIE")) {
+            throw AccessDeniedException("탈퇴 권한이 없습니다.")
+        }
+
+        // 여러 세미나의 잠금을 일정한 순서로 획득한다.
+        val enrollments = enrollmentRepository.findAllByUserId(userId)
+            .sortedBy { it.seminarId }
+
+        enrollments.forEach { enrollment ->
+            val seminar = seminarRepository.findByIdForUpdate(
+                enrollment.seminarId,
+            ) ?: throw SeminarNotFoundException(enrollment.seminarId)
+
+            val now = LocalDateTime.now(ZoneOffset.ofHours(9))
+
+            val isWithinApplicationPeriod =
+                !now.isBefore(seminar.applyStartAt) &&
+                        now.isBefore(seminar.applyEndAt)
+
+            // 신청 기간 중인 신청만 삭제한다.
+            if (isWithinApplicationPeriod) {
+                enrollmentRepository.delete(enrollment)
+            }
+        }
+
+        // 사용자 행은 유지하고 상태만 변경한다.
+        userRepository.save(
+            user.copy(status = "WITHDRAWN"),
+        )
+    }
+
     fun signup( //POST /auth/signup
         request: SignupRequest,
     ): SignupResponse {

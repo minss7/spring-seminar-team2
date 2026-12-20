@@ -22,6 +22,10 @@ class AuthService(
         val user = userRepository.findByEmail(request.email)
             ?: throw LoginFailedException()
 
+        if (user.status == "WITHDRAWN") {
+            throw LoginFailedException()
+        }
+
         val passwordMatches =
             passwordEncoder.matches(request.password, user.password)
 
