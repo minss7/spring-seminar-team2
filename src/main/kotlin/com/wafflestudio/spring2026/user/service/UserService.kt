@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import com.wafflestudio.spring2026.enrollment.repository.EnrollmentRepository
+import com.wafflestudio.spring2026.user.dto.patchMyUserRequest
 import org.springframework.http.HttpStatus
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
@@ -226,4 +227,36 @@ class UserService(
             totalPages = totalPages,
         )
     }
+
+    @Transactional
+    fun patchCurrentUser(
+        principal: User,
+        request: patchMyUserRequest,
+        ): User {
+        if (request.name !=null && request.name.isBlank()) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "name이 빈 문자열입니다."
+            )
+        }
+
+        if (request.githubUsername !=null && request.githubUsername.isBlank()) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "githubUsername이 빈 문자열입니다."
+            )
+        }
+
+        val userId = requireNotNull(principal.id)
+        val user = userRepository.findById(userId).orElseThrow{UserNotFoundException()}
+
+        val updatedUser = user.copy(
+            name = request.name ?: user.name,
+            githubUsername = request.githubUsername ?: user.githubUsername,
+        )
+
+        return userRepository.save(updatedUser)
+
+    }
+
 }

@@ -5,6 +5,7 @@ import com.wafflestudio.spring2026.enrollment.service.EnrollmentService
 import com.wafflestudio.spring2026.user.dto.AuthRequestListResponse
 import com.wafflestudio.spring2026.user.dto.GetUserResponse
 import com.wafflestudio.spring2026.user.dto.UserApprovalRequest
+import com.wafflestudio.spring2026.user.dto.patchMyUserRequest
 import com.wafflestudio.spring2026.user.model.User
 import com.wafflestudio.spring2026.user.service.UserService
 import jakarta.validation.Valid
@@ -40,6 +41,16 @@ class UserController(
         @AuthenticationPrincipal principal: User
     ): ResponseEntity<GetUserResponse> {
         return ResponseEntity.ok(GetUserResponse.from(principal))
+    }
+
+    @PatchMapping("/me")
+    fun patchCurrentUser(
+        @AuthenticationPrincipal principal: User,
+        @RequestBody request : patchMyUserRequest,
+    ) : ResponseEntity<GetUserResponse> {
+        val updateUser = userService.patchCurrentUser(principal, request)
+
+        return ResponseEntity.ok(GetUserResponse.from(updateUser))
     }
 
     @GetMapping("/me/enrollments")
