@@ -6,17 +6,18 @@
 
 ## 주요 링크
 
-<table width="100%">
+<table>
   <tr>
-    <th width="250">외부 링크</th>
-    <th width="250">과제 문서</th>
+    <th width="600">외부 링크</th>
+    <th width="600">과제 문서</th>
   </tr>
   <tr>
-    <td width="250" valign="top">
+    <td valign="top">
       <a href="https://app.notion.com/p/011b00e8cec4825a997a81b5a8f1087a">세미나 자료 및 주차별 과제 안내</a><br>
       <a href="https://spring-seminar-judge.vercel.app/">채점 결과 확인 — 리더보드</a><br>
       <a href="https://github.com/WaffleStudio24-5/spring-seminar-upstream">원본 스켈레톤 저장소</a>
-    <td width="250" valign="top">
+    </td>
+    <td valign="top">
       <a href="docs/2주차%20과제.md">2주차 과제</a><br>
       <a href="docs/3주차%20과제.md">3주차 과제</a><br>
       <a href="docs/4주차%20과제.md">4주차 과제</a>
