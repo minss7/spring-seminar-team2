@@ -5,6 +5,8 @@ import com.wafflestudio.spring2026.seminar.exception.SeminarNotFoundException
 import com.wafflestudio.spring2026.session.dto.SessionCreateRequest
 import com.wafflestudio.spring2026.session.dto.SessionCreateResponse
 import com.wafflestudio.spring2026.session.model.Session
+import com.wafflestudio.spring2026.session.repository.AttendanceRepository
+import com.wafflestudio.spring2026.session.repository.SubmissionRepository
 import com.wafflestudio.spring2026.session.repository.SessionRepository
 import com.wafflestudio.spring2026.seminar.repository.SeminarRepository
 import com.wafflestudio.spring2026.session.dto.SessionDetailResponse
@@ -12,7 +14,9 @@ import com.wafflestudio.spring2026.session.dto.SessionListResponse
 import com.wafflestudio.spring2026.session.dto.SessionUpdateRequest
 import com.wafflestudio.spring2026.session.exception.SessionNotFoundException
 import com.wafflestudio.spring2026.user.model.User
-import jakarta.validation.constraints.Null
+import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.server.ResponseStatusException
 import org.springframework.stereotype.Service
 import java.time.ZoneOffset
 import org.springframework.security.access.AccessDeniedException
@@ -20,11 +24,12 @@ import org.springframework.security.access.AccessDeniedException
 @Service
 class SessionService(
     private val sessionRepository: SessionRepository,
+    private val attendanceRepository: AttendanceRepository,
+    private val submissionRepository: SubmissionRepository,
     private val seminarRepository: SeminarRepository,
     private val enrollmentRepository: EnrollmentRepository,
 ) {
     private val KST_OFFSET = ZoneOffset.ofHours(9)
-    // createSession, updateSession 인증 검사 함수
     private fun checkManageSessionAuth(
         seminarId: Long,
         principal: User,
@@ -130,6 +135,22 @@ class SessionService(
         check(index >= 0) {"저장된 회차를 정렬된 목록에서 찾지 못했습니다."}
 
         return SessionDetailResponse.from(session, index + 1L)
+    }
+
+    @Transactional
+    fun deleteSession(sessionId: Long, principal: User) {
+        val session = sessionRepository.findById(sessionId)
+            .orElseThrow { SessionNotFoundException(sessionId) }
+        checkManageSessionAuth(session.seminarId, principal)
+
+        if (sessionRepository.order(session.seminarId).lastOrNull()?.id != sessionId) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "마지막 회차만 삭제할 수 있습니다.")
+        }
+        if (attendanceRepository.existsBySessionId(sessionId) || submissionRepository.existsBySessionId(sessionId)) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "출석 또는 과제 기록이 있는 회차는 삭제할 수 없습니다.")
+        }
+
+        sessionRepository.delete(session)
     }
 
     fun updateSession (

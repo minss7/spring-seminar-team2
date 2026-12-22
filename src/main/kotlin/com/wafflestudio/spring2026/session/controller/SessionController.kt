@@ -9,6 +9,7 @@ import com.wafflestudio.spring2026.user.model.User
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PatchMapping
@@ -53,6 +54,15 @@ class SessionController (
         @AuthenticationPrincipal principal: User,
     ): ResponseEntity<SessionDetailResponse> {
         return ResponseEntity.ok(sessionService.getSession(sessionId, principal))
+    }
+
+    @DeleteMapping("/sessions/{sessionId}")
+    fun deleteSession(
+        @PathVariable sessionId: Long,
+        @AuthenticationPrincipal principal: User,
+    ): ResponseEntity<Void> {
+        sessionService.deleteSession(sessionId, principal)
+        return ResponseEntity.noContent().build()
     }
 
     @PatchMapping("/sessions/{sessionId}")
